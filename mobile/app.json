@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "Apex Sportsbook",
+    "slug": "apex-sportsbook-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "scheme": "apexsportsbook",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.apex.sportsbook"
+    },
+    "android": {
+      "package": "com.apex.sportsbook"
+    },
+    "plugins": ["expo-secure-store"]
+  }
+}

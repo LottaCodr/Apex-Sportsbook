@@ -18,6 +18,7 @@ self-exclusion).
 | **Settlement** | Admin settles events → automatic payout/refund of all affected bets |
 | **Live data** | Sportradar schedule/status/score sync; random simulator when no feed is configured |
 | **Admin console** | Create events, edit odds, settle events, GGR / liability stats |
+| **Mobile app** | Cross-platform Expo app for iOS and Android in `mobile/` |
 | **Responsible gambling** | Daily deposit limits, self-exclusion |
 
 > This is a demonstration application. Stripe is restricted to test mode;
@@ -131,6 +132,26 @@ alembic upgrade head
 ```bash
 cd backend && python -m pytest tests/ -q
 ```
+
+### Mobile app (iOS and Android)
+
+The React Native / Expo client is in `mobile/`. It includes secure token storage,
+sports and bet-slip screens, bet history, NGN wallet view, Stripe **test-mode**
+checkout handoff, and account/responsible-gambling settings.
+
+```bash
+cd mobile
+npm install
+cp .env.example .env
+# Edit EXPO_PUBLIC_API_URL to an address the simulator/device can reach.
+npm start
+```
+
+Then open the project in an iOS Simulator or Android Emulator with Expo Go, or
+use a development build. For a physical device, use your computer's LAN IP and
+serve the backend on `0.0.0.0:8000`; do not use `localhost` from a phone. See
+[`mobile/README.md`](mobile/README.md) for details. Production builds must use
+HTTPS and a properly configured API origin.
 
 ## API overview
 
