@@ -14,6 +14,7 @@ const state = {
   transactions: [],
   stats: null,
   authMode: 'login',
+  pendingBetIdempotencyKey: null,
 };
 
 const fmt = cents => '€' + (cents / 100).toFixed(2);
@@ -27,6 +28,7 @@ async function api(path, opts = {}) {
     headers: {
       'Content-Type': 'application/json',
       ...(state.token ? { Authorization: `Bearer ${state.token}` } : {}),
+      ...(opts.headers || {}),
     },
     body: opts.body ? JSON.stringify(opts.body) : undefined,
   });
@@ -316,7 +318,13 @@ async function placeBet() {
   const stakeCents = Math.round(parseFloat(state.stake || '0') * 100);
   if (!stakeCents || stakeCents <= 0) { toast('Enter a stake amount', 'error'); return; }
   try {
-    await api('/bets', { method: 'POST', body: { selection_ids: [...state.betSlip.keys()], stake_cents: stakeCents } });
+    state.pendingBetIdempotencyKey ||= crypto.randomUUID();
+    await api('/bets', {
+      method: 'POST',
+      headers: { 'Idempotency-Key': state.pendingBetIdempotencyKey },
+      body: { selection_ids: [...state.betSlip.keys()], stake_cents: stakeCents },
+    });
+    state.pendingBetIdempotencyKey = null;
     state.betSlip.clear();
     state.stake = '';
     toast('Bet placed successfully!');

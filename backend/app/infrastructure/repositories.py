@@ -223,10 +223,18 @@ class BetRepository:
     def __init__(self, db: Session):
         self.db = db
 
+    def get_by_user_idempotency_key(self, user_id: int, key: str) -> Optional[Bet]:
+        m = self.db.query(BetModel).filter(
+            BetModel.user_id == user_id, BetModel.idempotency_key == key
+        ).first()
+        return self._to_entity(m) if m else None
+
     def create(self, bet: Bet, legs: list[BetLeg]) -> Bet:
         m = BetModel(
             user_id=bet.user_id, bet_type=bet.bet_type, stake_cents=bet.stake_cents,
             potential_payout_cents=bet.potential_payout_cents, status=bet.status,
+            idempotency_key=bet.idempotency_key,
+            request_fingerprint=bet.request_fingerprint,
         )
         for leg in legs:
             m.legs.append(
@@ -303,6 +311,7 @@ class BetRepository:
             id=m.id, user_id=m.user_id, bet_type=m.bet_type, stake_cents=m.stake_cents,
             potential_payout_cents=m.potential_payout_cents, status=m.status,
             cashout_amount_cents=m.cashout_amount_cents, placed_at=m.placed_at, settled_at=m.settled_at,
+            idempotency_key=m.idempotency_key, request_fingerprint=m.request_fingerprint,
         )
 
     @staticmethod

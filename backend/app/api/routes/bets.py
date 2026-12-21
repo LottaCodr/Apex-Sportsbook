@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Header
 from sqlalchemy.orm import Session
 
 from app.api import schemas
@@ -17,8 +17,9 @@ def place_bet(
     payload: schemas.PlaceBetRequest,
     db: Session = Depends(get_db),
     user=Depends(get_current_user),
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key", min_length=1, max_length=128),
 ):
-    bet = use_cases.place_bet(db, user, payload.selection_ids, payload.stake_cents)
+    bet = use_cases.place_bet(db, user, payload.selection_ids, payload.stake_cents, idempotency_key)
     return schemas.bet_response(bet, BetRepository(db).get_legs(bet.id))
 
 
