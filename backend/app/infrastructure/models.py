@@ -58,8 +58,26 @@ class EventModel(Base):
     home_score = Column(Integer, default=0, nullable=False)
     away_score = Column(Integer, default=0, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+    external_id = Column(String(128), nullable=True, unique=True, index=True)
 
     markets = relationship("MarketModel", back_populates="event", cascade="all, delete-orphan")
+
+
+class PaymentModel(Base):
+    __tablename__ = "payments"
+    id = Column(String(36), primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    amount_minor = Column(Integer, nullable=False)
+    currency = Column(String(3), nullable=False)
+    checkout_session_id = Column(String(255), nullable=True, unique=True)
+    checkout_url = Column(String(2048), nullable=True)
+    idempotency_key = Column(String(128), nullable=True)
+    request_fingerprint = Column(String(64), nullable=True)
+    status = Column(String(24), nullable=False, default="pending", index=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    paid_at = Column(DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (UniqueConstraint("user_id", "idempotency_key", name="uq_payments_user_idempotency"),)
 
 
 class MarketModel(Base):

@@ -17,6 +17,7 @@ from app.core.exceptions import AppException
 from app.infrastructure.database import Base, SessionLocal, engine
 from app.infrastructure.live_sim import run_live_simulation
 from app.infrastructure.seed import seed_database
+from app.infrastructure.sportradar import run_sportradar_sync
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 
@@ -32,7 +33,11 @@ async def lifespan(app: FastAPI):
         db.commit()
     finally:
         db.close()
-    task = asyncio.create_task(run_live_simulation()) if settings.live_simulation_enabled else None
+    # Never combine fabricated odds/scores with an activated provider feed.
+    if settings.sportradar_api_key:
+        task = asyncio.create_task(run_sportradar_sync())
+    else:
+        task = asyncio.create_task(run_live_simulation()) if settings.live_simulation_enabled else None
     yield
     if task:
         task.cancel()
