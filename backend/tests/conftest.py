@@ -2,6 +2,7 @@ import os
 
 os.environ["DATABASE_URL"] = "sqlite:///./test_sportsbook.db"
 os.environ["LIVE_SIMULATION_ENABLED"] = "false"
+os.environ["DEMO_WALLET_OPERATIONS_ENABLED"] = "true"
 
 import pytest
 from fastapi.testclient import TestClient

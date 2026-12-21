@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends
+from datetime import date
+
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.api import schemas
@@ -6,6 +8,9 @@ from app.application import use_cases
 from app.core.dependencies import get_current_admin
 from app.infrastructure.database import get_db
 from app.infrastructure.repositories import BetRepository, EventRepository
+from app.infrastructure.sportradar import (
+    SportradarConfigurationError, SportradarRequestError, sync_daily_schedule,
+)
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
 
@@ -52,6 +57,21 @@ def settle_event(
     broadcast({"type": "settled", "event_id": event_id})
     repo = EventRepository(db)
     return schemas.event_response(event, repo.get_markets(event_id))
+
+
+@router.post("/sports-data/sportradar/sync")
+def sync_sportradar_schedule(
+    schedule_date: date | None = None,
+    db: Session = Depends(get_db),
+    admin=Depends(get_current_admin),
+):
+    """Import fixture and score data from the configured Sportradar schedule feed."""
+    try:
+        return sync_daily_schedule(db, schedule_date)
+    except SportradarConfigurationError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except SportradarRequestError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
 @router.get("/stats", response_model=schemas.AdminStatsResponse)

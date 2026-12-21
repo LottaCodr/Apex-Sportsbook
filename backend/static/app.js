@@ -15,6 +15,7 @@ const state = {
   stats: null,
   authMode: 'login',
   pendingBetIdempotencyKey: null,
+  pendingPaymentIdempotencyKey: null,
 };
 
 const fmt = minorUnits => new Intl.NumberFormat('en-NG', {
@@ -125,6 +126,7 @@ function connectLive() {
     try { msg = JSON.parse(e.data); } catch { return; }
     if (msg.type === 'odds') updateOddsButton(msg.selection_id, msg.odds);
     if (msg.type === 'score') updateScore(msg);
+    if (msg.type === 'schedule') loadEvents().then(render);
     if (msg.type === 'settled') {
       toast('A live event has been settled');
       loadEvents().then(() => {
@@ -395,10 +397,7 @@ function walletView() {
           <label>Deposit (₦)<input id="dep-amount" type="number" min="0.01" step="0.01" required></label>
           <button class="btn-primary" type="submit">Deposit</button>
         </form>
-        <form onsubmit="walletAction(event, 'withdraw')">
-          <label>Withdraw (₦)<input id="wd-amount" type="number" min="0.01" step="0.01" required></label>
-          <button class="btn-primary" type="submit">Withdraw</button>
-        </form>
+        <p class="muted">Withdrawals are unavailable until a compliant payout provider is configured.</p>
       </div>
     </div>
     <div class="panel-card">
@@ -436,8 +435,18 @@ async function walletAction(e, action) {
   const input = document.getElementById(action === 'deposit' ? 'dep-amount' : 'wd-amount');
   const amount = Math.round(parseFloat(input.value) * 100);
   try {
+    if (action === 'deposit') {
+      state.pendingPaymentIdempotencyKey ||= crypto.randomUUID();
+      const checkout = await api('/wallet/deposit/checkout', {
+        method: 'POST',
+        headers: { 'Idempotency-Key': state.pendingPaymentIdempotencyKey },
+        body: { amount_cents: amount },
+      });
+      window.location.assign(checkout.checkout_url);
+      return;
+    }
     await api(`/wallet/${action}`, { method: 'POST', body: { amount_cents: amount } });
-    toast(action === 'deposit' ? 'Deposit successful' : 'Withdrawal successful');
+    toast('Withdrawal request completed (demo wallet)');
     await loadWallet();
     render();
   } catch (err) {
@@ -597,5 +606,10 @@ async function settleEvent(e, eventId) {
     }
   }
   await refreshAll();
+  const paymentParams = new URLSearchParams(window.location.search);
+  const paymentResult = paymentParams.get('payment');
+  if (paymentResult === 'cancelled') state.pendingPaymentIdempotencyKey = paymentParams.get('payment_key');
+  if (paymentResult === 'success') toast('Payment submitted; wallet credit appears after Stripe confirms it.');
+  else if (paymentResult === 'cancelled') toast('Deposit cancelled. No funds were added.');
   connectLive();
 })();
