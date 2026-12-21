@@ -9,7 +9,7 @@ self-exclusion).
 
 | Area | What's included |
 |---|---|
-| **Accounts** | Register / login (JWT + bcrypt), roles (user / admin), €100 welcome bonus |
+| **Accounts** | Register / login (JWT + bcrypt), roles (user / admin), ₦100 welcome bonus |
 | **Sportsbook** | Events by sport, markets (Match Winner, Over/Under, BTTS), live odds board |
 | **Betting** | Singles & accumulators, odds locked at placement, bet slip UI |
 | **Wallet** | Append-only ledger, deposits, withdrawals, full transaction history |
@@ -55,10 +55,11 @@ unit-testable in milliseconds with no database.
 
 ## Money safety (the important part)
 
-1. **Append-only ledger.** Every cent that moves is an immutable
+1. **Append-only ledger.** Every kobo that moves is an immutable
    `ledger_entries` row. `wallets.balance_cents` is a materialised cache of
-   the ledger sum — any balance can be reconstructed and audited at any
-   point in time.
+   the ledger sum — the legacy `_cents` API/database field names represent
+   NGN minor units (kobo) in this deployment. Any balance can be reconstructed
+   and audited at any point in time.
 2. **One transaction per money operation.** Bet placement locks the wallet
    row (`SELECT … FOR UPDATE` on Postgres), checks funds, debits, writes
    the ledger entry, and persists the bet with **odds snapshots** — all
@@ -66,8 +67,9 @@ unit-testable in milliseconds with no database.
    no half-written bets.
 3. **Odds snapshots.** A bet's payout is fixed by the odds at placement
    time. Later odds moves can never change what a bet pays.
-4. **Integer cents everywhere.** No floats touch money; payout maths uses
-   `Decimal` with half-up rounding.
+4. **Integer minor units everywhere.** No floats touch money; payout maths
+   uses `Decimal` with half-up rounding. The current deployment currency is
+   NGN, with two decimal places (kobo).
 
 ## Quickstart
 

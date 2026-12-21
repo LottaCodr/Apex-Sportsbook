@@ -83,6 +83,8 @@ class Bet:
     cashout_amount_cents: Optional[int] = None
     placed_at: Optional[datetime] = None
     settled_at: Optional[datetime] = None
+    idempotency_key: Optional[str] = None
+    request_fingerprint: Optional[str] = None
 
 
 @dataclass

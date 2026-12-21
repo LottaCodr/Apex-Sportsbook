@@ -5,6 +5,8 @@ Each use case is a single database transaction: validate -> lock wallet row
 If anything raises, the transaction rolls back and no money moves.
 """
 from datetime import datetime, timedelta, timezone
+import hashlib
+import json
 
 from app.core.config import settings
 from app.core.exceptions import (
@@ -101,7 +103,17 @@ def withdraw(db, user: User, amount_cents: int) -> Wallet:
 
 
 # ------------------------------------------------------------------ betting
-def place_bet(db, user: User, selection_ids: list[int], stake_cents: int) -> Bet:
+def place_bet(db, user: User, selection_ids: list[int], stake_cents: int, idempotency_key: str | None = None) -> Bet:
+    fingerprint = hashlib.sha256(json.dumps({
+        "selection_ids": selection_ids, "stake_cents": stake_cents,
+    }, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    bets = BetRepository(db)
+    if idempotency_key:
+        existing = bets.get_by_user_idempotency_key(user.id, idempotency_key)
+        if existing:
+            if existing.request_fingerprint != fingerprint:
+                raise ConflictException("Idempotency key was already used for a different bet")
+            return existing
     if stake_cents <= 0:
         raise DomainValidationException("Stake must be positive")
     if not selection_ids:
@@ -142,7 +154,8 @@ def place_bet(db, user: User, selection_ids: list[int], stake_cents: int) -> Bet
     wallets.update_balance(wallet)
 
     bet = Bet(id=0, user_id=user.id, bet_type=bet_type, stake_cents=stake_cents,
-              potential_payout_cents=potential, status=BetStatus.OPEN)
+              potential_payout_cents=potential, status=BetStatus.OPEN,
+              idempotency_key=idempotency_key, request_fingerprint=fingerprint)
     legs = [
         BetLeg(
             id=0, bet_id=0, selection_id=sel.id, event_id=ev.id, market_id=mk.id,
@@ -151,7 +164,6 @@ def place_bet(db, user: User, selection_ids: list[int], stake_cents: int) -> Bet
         )
         for sel, mk, ev in legs_data
     ]
-    bets = BetRepository(db)
     bets.create(bet, legs)
     wallets.add_ledger_entry(
         LedgerEntry(id=0, wallet_id=wallet.id, amount_cents=-stake_cents,

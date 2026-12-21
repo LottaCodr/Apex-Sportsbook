@@ -14,9 +14,12 @@ const state = {
   transactions: [],
   stats: null,
   authMode: 'login',
+  pendingBetIdempotencyKey: null,
 };
 
-const fmt = cents => '€' + (cents / 100).toFixed(2);
+const fmt = minorUnits => new Intl.NumberFormat('en-NG', {
+  style: 'currency', currency: 'NGN', minimumFractionDigits: 2,
+}).format(minorUnits / 100);
 const fmtOdds = o => Number(o).toFixed(2);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -27,6 +30,7 @@ async function api(path, opts = {}) {
     headers: {
       'Content-Type': 'application/json',
       ...(state.token ? { Authorization: `Bearer ${state.token}` } : {}),
+      ...(opts.headers || {}),
     },
     body: opts.body ? JSON.stringify(opts.body) : undefined,
   });
@@ -295,7 +299,7 @@ function renderBetSlip() {
     html += `
       <div class="slip-row"><span>Type</span><b>${type}</b></div>
       <div class="slip-row"><span>Total odds</span><b>${fmtOdds(totalOdds)}</b></div>
-      <input type="number" min="0" step="0.01" placeholder="Stake (€)" value="${esc(state.stake)}"
+      <input type="number" min="0" step="0.01" placeholder="Stake (₦)" value="${esc(state.stake)}"
         oninput="state.stake = this.value; renderBetSlipTotals()">
       <div class="slip-row total"><span>Potential payout</span><b id="slip-payout">${stakeCents > 0 ? fmt(payout) : '—'}</b></div>
       <button class="btn-primary" onclick="placeBet()">Place Bet</button>`;
@@ -316,7 +320,13 @@ async function placeBet() {
   const stakeCents = Math.round(parseFloat(state.stake || '0') * 100);
   if (!stakeCents || stakeCents <= 0) { toast('Enter a stake amount', 'error'); return; }
   try {
-    await api('/bets', { method: 'POST', body: { selection_ids: [...state.betSlip.keys()], stake_cents: stakeCents } });
+    state.pendingBetIdempotencyKey ||= crypto.randomUUID();
+    await api('/bets', {
+      method: 'POST',
+      headers: { 'Idempotency-Key': state.pendingBetIdempotencyKey },
+      body: { selection_ids: [...state.betSlip.keys()], stake_cents: stakeCents },
+    });
+    state.pendingBetIdempotencyKey = null;
     state.betSlip.clear();
     state.stake = '';
     toast('Bet placed successfully!');
@@ -382,11 +392,11 @@ function walletView() {
       <h3 class="sub-title">Deposit / Withdraw</h3>
       <div class="form-row">
         <form onsubmit="walletAction(event, 'deposit')">
-          <label>Deposit (€)<input id="dep-amount" type="number" min="0.01" step="0.01" required></label>
+          <label>Deposit (₦)<input id="dep-amount" type="number" min="0.01" step="0.01" required></label>
           <button class="btn-primary" type="submit">Deposit</button>
         </form>
         <form onsubmit="walletAction(event, 'withdraw')">
-          <label>Withdraw (€)<input id="wd-amount" type="number" min="0.01" step="0.01" required></label>
+          <label>Withdraw (₦)<input id="wd-amount" type="number" min="0.01" step="0.01" required></label>
           <button class="btn-primary" type="submit">Withdraw</button>
         </form>
       </div>
@@ -395,7 +405,7 @@ function walletView() {
       <h3 class="sub-title">Responsible gambling</h3>
       <div class="form-row">
         <form onsubmit="setLimit(event)">
-          <label>Daily deposit limit (€)<input id="limit-amount" type="number" min="1" step="1" required></label>
+          <label>Daily deposit limit (₦)<input id="limit-amount" type="number" min="1" step="1" required></label>
           <button class="btn-ghost" type="submit">Update limit</button>
         </form>
         <form onsubmit="selfExclude(event)">

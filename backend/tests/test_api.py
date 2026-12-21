@@ -41,6 +41,25 @@ def test_register_login_and_bet_flow(client):
     assert r.json()["balance_cents"] == 10000
 
 
+def test_bet_idempotency_prevents_duplicate_debits(client):
+    client.post("/api/auth/register", json={"email": "idempotent@example.com", "password": "Password123!"})
+    headers = _login(client, "idempotent@example.com", "Password123!")
+    events = client.get("/api/events").json()
+    selection_id = events[0]["markets"][0]["selections"][0]["id"]
+    headers["Idempotency-Key"] = "request-unique-001"
+    payload = {"selection_ids": [selection_id], "stake_cents": 1000}
+
+    first = client.post("/api/bets", json=payload, headers=headers)
+    retry = client.post("/api/bets", json=payload, headers=headers)
+    assert first.status_code == retry.status_code == 201
+    assert first.json()["id"] == retry.json()["id"]
+    assert client.get("/api/wallet", headers=headers).json()["balance_cents"] == 9000
+
+    changed = client.post("/api/bets", json={**payload, "stake_cents": 2000}, headers=headers)
+    assert changed.status_code == 409
+    assert client.get("/api/wallet", headers=headers).json()["balance_cents"] == 9000
+
+
 def test_admin_settlement_pays_out(client):
     admin_headers = _login(client, "admin@sportsbook.com", "Admin123!")
     user_headers = _login(client, "demo@sportsbook.com", "Demo123!")

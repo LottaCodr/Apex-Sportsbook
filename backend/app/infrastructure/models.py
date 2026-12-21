@@ -1,5 +1,5 @@
 """SQLAlchemy ORM models. These are storage details; the domain never sees them."""
-from sqlalchemy import Boolean, Column, DateTime, Enum as SQLEnum, Float, ForeignKey, Integer, String
+from sqlalchemy import Boolean, Column, DateTime, Enum as SQLEnum, Float, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
@@ -95,6 +95,10 @@ class BetModel(Base):
     cashout_amount_cents = Column(Integer, nullable=True)
     placed_at = Column(DateTime(timezone=True), server_default=func.now())
     settled_at = Column(DateTime(timezone=True), nullable=True)
+    idempotency_key = Column(String(128), nullable=True)
+    request_fingerprint = Column(String(64), nullable=True)
+
+    __table_args__ = (UniqueConstraint("user_id", "idempotency_key", name="uq_bets_user_idempotency"),)
 
     user = relationship("UserModel", back_populates="bets")
     legs = relationship("BetLegModel", back_populates="bet", cascade="all, delete-orphan")
