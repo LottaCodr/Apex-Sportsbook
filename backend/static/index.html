@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Apex Sportsbook</title>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<header>
+  <div class="logo">⚽ APEX <span>SPORTSBOOK</span></div>
+  <nav id="nav"></nav>
+  <div id="header-actions"></div>
+</header>
+<main>
+  <section id="view"></section>
+  <aside id="betslip" class="hidden"></aside>
+</main>
+
+<div id="auth-modal" class="modal hidden">
+  <div class="modal-card">
+    <button class="modal-close" onclick="closeAuth()">✕</button>
+    <h2 id="auth-title">Welcome back</h2>
+    <div class="auth-tabs">
+      <button id="tab-login" class="auth-tab active" onclick="setAuthMode('login')">Login</button>
+      <button id="tab-register" class="auth-tab" onclick="setAuthMode('register')">Register</button>
+    </div>
+    <form onsubmit="submitAuth(event)">
+      <label>Email<input id="auth-email" type="email" required placeholder="you@example.com"></label>
+      <label>Password<input id="auth-password" type="password" required placeholder="••••••••"></label>
+      <button class="btn-primary" type="submit" id="auth-submit">Login</button>
+    </form>
+    <p class="hint">Demo accounts — admin: <b>admin@sportsbook.com / Admin123!</b><br>user: <b>demo@sportsbook.com / Demo123!</b></p>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
