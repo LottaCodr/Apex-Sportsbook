@@ -17,7 +17,9 @@ const state = {
   pendingBetIdempotencyKey: null,
 };
 
-const fmt = cents => '€' + (cents / 100).toFixed(2);
+const fmt = minorUnits => new Intl.NumberFormat('en-NG', {
+  style: 'currency', currency: 'NGN', minimumFractionDigits: 2,
+}).format(minorUnits / 100);
 const fmtOdds = o => Number(o).toFixed(2);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -297,7 +299,7 @@ function renderBetSlip() {
     html += `
       <div class="slip-row"><span>Type</span><b>${type}</b></div>
       <div class="slip-row"><span>Total odds</span><b>${fmtOdds(totalOdds)}</b></div>
-      <input type="number" min="0" step="0.01" placeholder="Stake (€)" value="${esc(state.stake)}"
+      <input type="number" min="0" step="0.01" placeholder="Stake (₦)" value="${esc(state.stake)}"
         oninput="state.stake = this.value; renderBetSlipTotals()">
       <div class="slip-row total"><span>Potential payout</span><b id="slip-payout">${stakeCents > 0 ? fmt(payout) : '—'}</b></div>
       <button class="btn-primary" onclick="placeBet()">Place Bet</button>`;
@@ -390,11 +392,11 @@ function walletView() {
       <h3 class="sub-title">Deposit / Withdraw</h3>
       <div class="form-row">
         <form onsubmit="walletAction(event, 'deposit')">
-          <label>Deposit (€)<input id="dep-amount" type="number" min="0.01" step="0.01" required></label>
+          <label>Deposit (₦)<input id="dep-amount" type="number" min="0.01" step="0.01" required></label>
           <button class="btn-primary" type="submit">Deposit</button>
         </form>
         <form onsubmit="walletAction(event, 'withdraw')">
-          <label>Withdraw (€)<input id="wd-amount" type="number" min="0.01" step="0.01" required></label>
+          <label>Withdraw (₦)<input id="wd-amount" type="number" min="0.01" step="0.01" required></label>
           <button class="btn-primary" type="submit">Withdraw</button>
         </form>
       </div>
@@ -403,7 +405,7 @@ function walletView() {
       <h3 class="sub-title">Responsible gambling</h3>
       <div class="form-row">
         <form onsubmit="setLimit(event)">
-          <label>Daily deposit limit (€)<input id="limit-amount" type="number" min="1" step="1" required></label>
+          <label>Daily deposit limit (₦)<input id="limit-amount" type="number" min="1" step="1" required></label>
           <button class="btn-ghost" type="submit">Update limit</button>
         </form>
         <form onsubmit="selfExclude(event)">

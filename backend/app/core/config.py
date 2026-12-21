@@ -13,8 +13,10 @@ class Settings(BaseSettings):
     secret_key: str = "change-me-in-production-use-a-long-random-string"
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 60 * 24
-    welcome_bonus_cents: int = 10_000  # EUR 100 welcome credit on registration
-    default_daily_deposit_limit_cents: int = 100_000  # EUR 1,000 / day
+    currency_code: str = "NGN"
+    currency_minor_unit: int = 2
+    welcome_bonus_cents: int = 10_000  # NGN 100 welcome credit on registration (kobo)
+    default_daily_deposit_limit_cents: int = 100_000  # NGN 1,000 / day (kobo)
     live_simulation_enabled: bool = True
 
     model_config = ConfigDict(env_file=".env")
